@@ -2456,6 +2456,10 @@ function sibNowGrade(sb){
   return SIB_GRADES[Math.max(0, Math.min(SIB_GRADES.length - 1, n))];
 }
 function sibList(arr){ return (Array.isArray(arr) ? arr : []).filter(function(x){ return x && (x.name || x.grade); }); }
+// 2026-12-10 川上さん（14:07「保存のバッティング…サーバーとの違いをチェックするのとかもちゃんと効いてますか」）：
+//   兄弟も保存後の照合と「サーバーと照合」で見る。続柄・名前・今の学年・つながっている会員で比べる（入れた年度の数字だけの違いは見ない）
+function sibKey(arr){ return JSON.stringify(sibList(arr).map(function(sb){ return [sb.rel||'', sb.name||'', sibNowGrade(sb), sb.memberId||'']; }).sort()); }
+function sibText(arr){ var l = sibList(arr); return l.length ? l.map(function(sb){ return (sb.rel||'')+(sb.name ? ' '+sb.name : '')+'・'+sibNowGrade(sb); }).join('／') : 'なし'; }
 // 2026-12-10 川上さん【質問D】ア：塾に通っている兄弟は会員とつなぐ（memberId）。在籍・休会・退会と学年は会員管理の今の値から毎回出す
 function sibMember(sb){ var id = sb && sb.memberId; if(!id) return null; return (_members||[]).filter(function(x){ return x && x.id === id; })[0] || null; }
 function sibGradeNow(sb){ var mm = sibMember(sb); return mm ? (mm.grade || '') : sibNowGrade(sb); }
@@ -5778,6 +5782,8 @@ function _memberSaveDiffLite(m, chk){
   // 2026-10-19：姓。旧GAS（savedCheck に sei が無い）では見ない
   if(chk.sei !== undefined) chkf('姓', m.sei, chk.sei);
   if(chk.seiReading !== undefined) chkf('姓よみ', m.seiReading, chk.seiReading);
+  // 2026-12-10：兄弟。旧GAS（savedCheck に siblings が無い）では見ない
+  if(chk.siblings !== undefined && sibKey(m.siblings) !== sibKey(chk.siblings)) diff.push('兄弟（この画面:'+sibText(m.siblings)+' ／ サーバー:'+sibText(chk.siblings)+'）');
   var li=(m.interviews||[]).length;
   if(li!==chk.ivCount){
     diff.push('面談記録の件数（この画面:'+li+'件 ／ サーバー:'+chk.ivCount+'件）');
@@ -5800,6 +5806,8 @@ function _memberSaveDiff(m, sv){
   // 2026-10-19：姓。旧GAS（応答に sei が無い）では見ない
   if(sv.sei !== undefined) chk('姓', m.sei, sv.sei);
   if(sv.seiReading !== undefined) chk('姓よみ', m.seiReading, sv.seiReading);
+  // 2026-12-10：兄弟。旧GAS（応答に siblings が無い）では見ない
+  if(sv.siblings !== undefined && sibKey(m.siblings) !== sibKey(sv.siblings)) diff.push('兄弟（この画面:'+sibText(m.siblings)+' ／ サーバー:'+sibText(sv.siblings)+'）');
   // 2026-09-13 追加：面談記録が届いたかを見る。
   //   従来は在籍まわりの5項目しか見ておらず、保存のたびに照合を1往復させているのに
   //   面談記録が入ったかどうかは何も確認していなかった（＝面談記録が落ちても警告が出ない）。
@@ -5941,6 +5949,7 @@ function memberDiffFields(L, S){
     if(_mcNorm(lv)!==_mcNorm(sv)) out.push({label:pr[0], local:_mcDisp(lv), server:_mcDisp(sv)});
   });
   if(_mcKomas(L.komas)!==_mcKomas(S.komas)) out.push({label:'通塾コース', kind:'diff'});
+  if(sibKey(L.siblings)!==sibKey(S.siblings)) out.push({label:'兄弟', local:sibText(L.siblings), server:sibText(S.siblings)});   // 2026-12-10
   if(_mcScores(L.scores)!==_mcScores(S.scores)) out.push({label:'成績', kind:'diff'});
   var li=(L.interviews||[]).length, si=(S.interviews||[]).length;
   if(li!==si) out.push({label:'面談記録の件数', local:li+'件', server:si+'件'});
@@ -8687,6 +8696,7 @@ function _inquirySaveDiff(iq, sv){
   var js=function(v){ return JSON.stringify(v||{}); };
   if(js(iq.steps)!==js(sv.steps)) diff.push('進捗ステップ（来訪・入会確約）が一致しません');
   if(JSON.stringify(iq.trials||[])!==JSON.stringify(sv.trials||[])) diff.push('体験の予定が一致しません');
+  if(sibKey(iq.siblings)!==sibKey(sv.siblings)) diff.push('兄弟（この画面:'+sibText(iq.siblings)+' ／ サーバー:'+sibText(sv.siblings)+'）');   // 2026-12-10
   return diff;
 }
 function _fetchInquirySaveDiff(iq){

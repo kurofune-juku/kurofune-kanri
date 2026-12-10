@@ -491,7 +491,8 @@ body { font-family: 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic', sans-serif; ba
 /* 2026-12-10 兄弟の入力（問い合わせカード・入会確約・新規追加・会員詳細で同じ部品） */
 .sib-ed { display:flex; flex-direction:column; gap:6px; }
 .sib-ed.sib-inline { flex-direction:row; flex-wrap:wrap; align-items:center; }
-.sib-row { display:grid; grid-template-columns:84px 1fr 120px 30px; gap:6px; align-items:center; }
+.sib-row { display:grid; grid-template-columns:84px 1fr 120px 30px auto; gap:6px; align-items:center; }
+.sib-st { font-size:11px; color:var(--text-muted); white-space:nowrap; }
 .sib-inline .sib-row { display:inline-flex; gap:4px; border:1px solid var(--border); border-radius:7px; padding:2px 4px; background:var(--surface); }
 .sib-row select, .sib-row input { border:1.5px solid var(--border); border-radius:7px; padding:5px 7px; font-size:12px; font-family:inherit; background:white; min-width:0; }
 .sib-inline .sib-row input { width:90px; }
@@ -2455,13 +2456,18 @@ function sibNowGrade(sb){
   return SIB_GRADES[Math.max(0, Math.min(SIB_GRADES.length - 1, n))];
 }
 function sibList(arr){ return (Array.isArray(arr) ? arr : []).filter(function(x){ return x && (x.name || x.grade); }); }
+// 2026-12-10 川上さん【質問D】ア：塾に通っている兄弟は会員とつなぐ（memberId）。在籍・休会・退会と学年は会員管理の今の値から毎回出す
+function sibMember(sb){ var id = sb && sb.memberId; if(!id) return null; return (_members||[]).filter(function(x){ return x && x.id === id; })[0] || null; }
+function sibGradeNow(sb){ var mm = sibMember(sb); return mm ? (mm.grade || '') : sibNowGrade(sb); }
+function sibStatusLabel(sb){ var mm = sibMember(sb); return mm ? '（'+(mm.status || '在籍')+'）' : ''; }
 function sibRowHtml(sb){
-  var g = sb ? sibNowGrade(sb) : '';
-  return '<span class="sib-row">'
+  var g = sb ? sibGradeNow(sb) : '';
+  return '<span class="sib-row" data-mid="'+esc((sb && sb.memberId) || '')+'">'
     +'<select data-k="rel" onchange="sibChanged(this)">'+SIB_RELS.map(function(r){ return '<option'+(sb && sb.rel === r ? ' selected' : '')+'>'+r+'</option>'; }).join('')+'</select>'
     +'<input data-k="name" placeholder="名前（分かれば）" value="'+esc((sb && sb.name) || '')+'" onblur="sibChanged(this)">'
     +'<select data-k="grade" onchange="sibChanged(this)"><option value="">学年</option>'+SIB_GRADES.map(function(x){ return '<option'+(g === x ? ' selected' : '')+'>'+x+'</option>'; }).join('')+'</select>'
     +'<button type="button" class="sib-del" title="この兄弟を外す" onclick="sibDel(this)">×</button>'
+    +'<span class="sib-st">'+esc(sb ? sibStatusLabel(sb) : '')+'</span>'
     +'</span>';
 }
 function sibEditorHtml(key, arr, inline){
@@ -2477,7 +2483,9 @@ function sibRead(key){
   var fy = sibFy();
   return Array.prototype.map.call(ed.querySelectorAll('.sib-row'), function(r){
     var v = function(k){ var e = r.querySelector('[data-k="'+k+'"]'); return e ? String(e.value || '').trim() : ''; };
-    return { rel: v('rel'), name: v('name'), grade: v('grade'), fy: fy };
+    var o = { rel: v('rel'), name: v('name'), grade: v('grade'), fy: fy };
+    if(r.dataset && r.dataset.mid) o.memberId = r.dataset.mid;   // 会員とのつながりは残す
+    return o;
   }).filter(function(x){ return x.name || x.grade; });
 }
 function sibAdd(btn){ btn.insertAdjacentHTML('beforebegin', sibRowHtml(null)); }
@@ -2496,9 +2504,9 @@ function siblingRowHtml(m){
   var lab = '<span class="bi-lab">👪 兄弟</span>';
   var l = sibList(m && m.siblings);
   if(!l.length) return lab+'<span class="bi-faint">未入力（入会時・面談で聞いたら会員詳細に入れる）</span>';
-  return lab + l.map(function(sb){ return { sb: sb, g: sibNowGrade(sb) }; })
+  return lab + l.map(function(sb){ return { sb: sb, g: sibGradeNow(sb) }; })
     .sort(function(a, b){ return SIB_GRADES.indexOf(b.g) - SIB_GRADES.indexOf(a.g); })
-    .map(function(x){ return '<span class="bi-item">'+esc((x.sb.rel || '')+(x.sb.name ? ' '+x.sb.name : '')+(x.g ? '・'+x.g : ''))+'</span>'; })
+    .map(function(x){ return '<span class="bi-item">'+esc((x.sb.rel || '')+(x.sb.name ? ' '+x.sb.name : '')+(x.g ? '・'+x.g : '')+sibStatusLabel(x.sb))+'</span>'; })
     .join('<span class="bi-sep">・</span>');
 }
 

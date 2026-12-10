@@ -479,6 +479,25 @@ body { font-family: 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic', sans-serif; ba
 /* 指導方針 */
 .bulk-policy { background:#fefce8; border-left:3px solid #fbbf24; border-radius:0 6px 6px 0; padding:6px 10px; font-size:11.5px; color:#713f12; }
 .bulk-policy-label { font-size:9px; font-weight:800; color:#92400e; margin-bottom:2px; }
+/* 2026-12-10 面談カードの「次の授業」「兄弟」の帯（モック 20261210 承認） */
+.bulk-info { padding:6px 14px; border-bottom:1px solid var(--border); display:flex; flex-direction:column; gap:3px; font-size:12px; background:white; }
+.bi-row { display:flex; align-items:baseline; gap:8px; flex-wrap:wrap; }
+.bi-lab { flex:0 0 auto; width:72px; font-size:10.5px; font-weight:800; color:var(--text-muted); }
+.bi-item { white-space:nowrap; }
+.bi-item b { font-weight:800; }
+.bi-today { background:#fef3c7; border-radius:4px; padding:0 5px; }
+.bi-sep { color:var(--text-light); }
+.bi-faint { color:var(--text-light); font-size:11px; }
+/* 2026-12-10 兄弟の入力（問い合わせカード・入会確約・新規追加・会員詳細で同じ部品） */
+.sib-ed { display:flex; flex-direction:column; gap:6px; }
+.sib-ed.sib-inline { flex-direction:row; flex-wrap:wrap; align-items:center; }
+.sib-row { display:grid; grid-template-columns:84px 1fr 120px 30px; gap:6px; align-items:center; }
+.sib-inline .sib-row { display:inline-flex; gap:4px; border:1px solid var(--border); border-radius:7px; padding:2px 4px; background:var(--surface); }
+.sib-row select, .sib-row input { border:1.5px solid var(--border); border-radius:7px; padding:5px 7px; font-size:12px; font-family:inherit; background:white; min-width:0; }
+.sib-inline .sib-row input { width:90px; }
+.sib-del { border:1px solid var(--border); background:white; border-radius:6px; height:28px; min-width:28px; cursor:pointer; color:var(--text-muted); }
+.sib-add { align-self:flex-start; border:1.5px dashed var(--border); background:white; border-radius:7px; padding:4px 12px; font-size:12px; cursor:pointer; color:var(--text-muted); }
+.sib-hint { font-size:11px; color:var(--text-light); margin-top:4px; }
 /* タスク行 */
 .bulk-task-section { display:flex; flex-direction:column; gap:4px; }
 .bulk-task-header { font-size:11px; font-weight:800; color:#92400e; letter-spacing:0.04em; padding:2px 0; }
@@ -752,6 +771,8 @@ body { font-family: 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic', sans-serif; ba
 .help-btn:hover .help-tip{display:block;}
 </style>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+  <!-- 2026-12-10：生徒が教室に来る日の判定（Class Board と同じ部品。正本は class-board リポジトリの cb_lesson_core.js） -->
+  <script src="https://kf-juku.github.io/class-board/cb_lesson_core.js"></script>
 <script>
 /* 2026-11-09（川上さん確定）会員管理GAS URL の見張りの帯。
    この端末に保存されている会員管理GAS URL が「もう使えない古いURL」「中継（動くが遅い）」なら、画面の下に帯を出す。
@@ -1483,6 +1504,9 @@ body { font-family: 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic', sans-serif; ba
           <div class="d-group"><label class="d-label">部活・習い事</label><input class="d-input" id="dClub" type="text" placeholder="例：サッカー、ピアノ"></div>
           <div class="d-group"><label class="d-label">入会経路</label><select class="d-input" id="dEnrollRoute"><option value="">選択</option><option>直電</option><option>直来</option><option>友人紹介</option><option>兄弟生</option><option>HP</option><option>チラシ</option><option>看板</option><option>SNS</option><option>ポータルサイト</option><option>その他</option></select></div>
         </div>
+        <div class="d-row single">
+          <div class="d-group"><label class="d-label">兄弟（入会していない兄弟も）</label><div id="sibwrap_detail"></div><div class="sib-hint">学年は毎年4月に自動で上がります（高3の次は「高校卒業」で止まります）</div></div>
+        </div>
       </div>
       <div class="d-section">
         <div class="d-section-title" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
@@ -1750,6 +1774,10 @@ body { font-family: 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic', sans-serif; ba
           <label class="form-label">メールアドレス</label>
           <input class="form-input" type="email" id="addEmail" placeholder="example@example.com">
         </div>
+        <div class="form-group" style="margin:0;grid-column:1/-1;">
+          <label class="form-label">兄弟（入会していない兄弟も）</label>
+          <div id="sibwrap_add"></div><div class="sib-hint">学年は毎年4月に自動で上がります（高3の次は「高校卒業」で止まります）</div>
+        </div>
         <div class="form-group" style="margin:0;">
           <label class="form-label">学校名</label>
           <select class="form-select" id="addSchool" data-master="sm_schools" onchange="onComboChange(this)"></select>
@@ -1952,6 +1980,10 @@ body { font-family: 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic', sans-serif; ba
             <option>直電</option><option>直来</option><option>友人紹介</option><option>兄弟生</option>
             <option>HP</option><option>チラシ</option><option>看板</option><option>SNS</option><option>ポータルサイト</option><option>その他</option>
           </select>
+        </div>
+        <div class="form-group" style="margin:0;grid-column:1/-1;">
+          <label class="form-label">兄弟（入会していない兄弟も）</label>
+          <div id="sibwrap_enroll"></div><div class="sib-hint">学年は毎年4月に自動で上がります（高3の次は「高校卒業」で止まります）</div>
         </div>
       </div>
       <div class="form-group" style="margin:0;">
@@ -2406,6 +2438,70 @@ function showToast(msg,isErr){
   clearTimeout(_toastTimer); _toastTimer=setTimeout(function(){ el.className='toast'; },3000);
 }
 
+// ===== 兄弟（2026-12-10）=====
+// 川上さん（2026-12-10 03:44）：「未入会の子だね。…入会時に聞いといて、自動で学年上げとかして、
+//   『今って確か妹さん6年生でしたっけ？』みたいな話をできるようにしたい。おまけに名前も」
+// 04:22：「問い合わせの段階から受け皿作ってほしい…そのまま会員のデータになる」
+// 入力の部品はこの1つ。問い合わせカード・入会確約・新規追加・会員詳細の4か所で使う（川上さん【質問H】ア）。
+// 1件＝{ rel:兄|姉|弟|妹, name:任意, grade:入れたときの学年, fy:入れた年度 }。今の学年は毎回計算する（保存しない）。
+// 年度は calcGrade と同じ4月始まり。年少〜高3、高3の次は「高校卒業」で止める（川上さん【質問F】ア）。
+var SIB_RELS   = ['兄','姉','弟','妹'];
+var SIB_GRADES = ['年少','年中','年長','小1','小2','小3','小4','小5','小6','中1','中2','中3','高1','高2','高3','高校卒業'];
+function sibFy(d){ d = d || new Date(); var y = d.getFullYear(); if(d.getMonth() < 3) y--; return y; }
+function sibNowGrade(sb){
+  var i = SIB_GRADES.indexOf(sb && sb.grade);
+  if(i < 0) return (sb && sb.grade) || '';
+  var n = i + (sibFy() - (parseInt(sb.fy, 10) || sibFy()));
+  return SIB_GRADES[Math.max(0, Math.min(SIB_GRADES.length - 1, n))];
+}
+function sibList(arr){ return (Array.isArray(arr) ? arr : []).filter(function(x){ return x && (x.name || x.grade); }); }
+function sibRowHtml(sb){
+  var g = sb ? sibNowGrade(sb) : '';
+  return '<span class="sib-row">'
+    +'<select data-k="rel" onchange="sibChanged(this)">'+SIB_RELS.map(function(r){ return '<option'+(sb && sb.rel === r ? ' selected' : '')+'>'+r+'</option>'; }).join('')+'</select>'
+    +'<input data-k="name" placeholder="名前（分かれば）" value="'+esc((sb && sb.name) || '')+'" onblur="sibChanged(this)">'
+    +'<select data-k="grade" onchange="sibChanged(this)"><option value="">学年</option>'+SIB_GRADES.map(function(x){ return '<option'+(g === x ? ' selected' : '')+'>'+x+'</option>'; }).join('')+'</select>'
+    +'<button type="button" class="sib-del" title="この兄弟を外す" onclick="sibDel(this)">×</button>'
+    +'</span>';
+}
+function sibEditorHtml(key, arr, inline){
+  return '<div class="sib-ed'+(inline ? ' sib-inline' : '')+'" id="sibed_'+key+'">'
+    + sibList(arr).map(sibRowHtml).join('')
+    +'<button type="button" class="sib-add" onclick="sibAdd(this)">＋ 兄弟を足す</button></div>';
+}
+function sibSet(key, arr){ var w = document.getElementById('sibwrap_'+key); if(w) w.innerHTML = sibEditorHtml(key, arr, false); }
+// 欄が無いときは null（呼ぶ側は「触らない」）。名前も学年も空の行は入れない
+function sibRead(key){
+  var ed = document.getElementById('sibed_'+key);
+  if(!ed) return null;
+  var fy = sibFy();
+  return Array.prototype.map.call(ed.querySelectorAll('.sib-row'), function(r){
+    var v = function(k){ var e = r.querySelector('[data-k="'+k+'"]'); return e ? String(e.value || '').trim() : ''; };
+    return { rel: v('rel'), name: v('name'), grade: v('grade'), fy: fy };
+  }).filter(function(x){ return x.name || x.grade; });
+}
+function sibAdd(btn){ btn.insertAdjacentHTML('beforebegin', sibRowHtml(null)); }
+function sibDel(btn){
+  var ed = btn.closest('.sib-ed'), row = btn.closest('.sib-row');
+  if(!ed || !row) return;
+  var filled = Array.prototype.some.call(row.querySelectorAll('input,select[data-k="grade"]'), function(e){ return !!e.value; });
+  if(filled && !confirm('この兄弟を外しますか？')) return;   // 問い合わせカードはその場で保存されるので、1回で消さない
+  row.remove();
+  sibChanged(ed);
+}
+// 問い合わせカードの中なら、ほかの欄と同じく自動で保存する。モーダル・会員詳細は保存ボタンで読む
+function sibChanged(el){ var card = el.closest ? el.closest('.iq-card') : null; if(card) saveIqCardAuto(card); }
+// 面談カードの1行（年上から）
+function siblingRowHtml(m){
+  var lab = '<span class="bi-lab">👪 兄弟</span>';
+  var l = sibList(m && m.siblings);
+  if(!l.length) return lab+'<span class="bi-faint">未入力（入会時・面談で聞いたら会員詳細に入れる）</span>';
+  return lab + l.map(function(sb){ return { sb: sb, g: sibNowGrade(sb) }; })
+    .sort(function(a, b){ return SIB_GRADES.indexOf(b.g) - SIB_GRADES.indexOf(a.g); })
+    .map(function(x){ return '<span class="bi-item">'+esc((x.sb.rel || '')+(x.sb.name ? ' '+x.sb.name : '')+(x.g ? '・'+x.g : ''))+'</span>'; })
+    .join('<span class="bi-sep">・</span>');
+}
+
 // ===== 学年計算 =====
 function calcGrade(bd){
   if(!bd) return '';
@@ -2771,6 +2867,7 @@ function openDetail(idx){
 
   document.getElementById('dClub').value=m.club||'';
   var _dRoute=document.getElementById('dEnrollRoute'); if(_dRoute) _dRoute.value=m.enrollRoute||'';
+  sibSet('detail', m.siblings);   // 2026-12-10：兄弟
   document.getElementById('dPolicyMemo').value=m.policyMemo||'';
   polOpenDetail(m);   // 2026-09-19：指導方針メモの出発点（base）をこの生徒のものに揃え直す
   document.getElementById('dGradeAuto').textContent='';
@@ -3087,6 +3184,7 @@ function saveDetail(){
   m.forestaId   =_fid; // 生徒アカウント管理(2026-07-02川上さん承認)：KWTログインID。2026-09-25〜全角→半角・空白除去して保存
   m.club        =document.getElementById('dClub').value.trim();
   var _dRouteS=document.getElementById('dEnrollRoute'); if(_dRouteS) m.enrollRoute=_dRouteS.value||'';
+  var _sbD=sibRead('detail'); if(_sbD) m.siblings=_sbD;   // 2026-12-10：兄弟
   // 2026-09-19：指導方針メモは updatePolicyMemo だけが書く（saveDetail の最後で polPush する）。
   //   ここで m.policyMemo に入れるのは画面表示のため。GAS には polkeep=1 で「payload を書くな」と伝える。
   m.policyMemo  =document.getElementById('dPolicyMemo').value;
@@ -5157,6 +5255,7 @@ function openAddModal(){
   document.getElementById('addParent').value='';
   document.getElementById('addContact').value='';
   document.getElementById('addEmail').value='';
+  sibSet('add', []);   // 2026-12-10：兄弟
   document.getElementById('addAttrJuku').checked=false;
   document.getElementById('addAttrCa').checked=false;
   document.getElementById('addJukuEnroll').value=dateToStr(new Date());
@@ -5217,6 +5316,7 @@ function saveAdd(){
     jukuLeave:'',
     caEnroll:   attrCa   ? (document.getElementById('addCaEnroll').value||'')   : '',
     caLeave:'',
+    siblings:  sibRead('add') || [],   // 2026-12-10：兄弟
     interviews:[],memos:[]
   };
   _members.push(m);
@@ -6114,6 +6214,7 @@ function normalizeStudent(m){
     policyMemoAt:m.policyMemoAt||'',           // 2026-09-20：ここに無いと読み直しで落ちる
     enrollRoute:m.enrollRoute||'',             // 2026-09-20：入会経路。ホワイトリストから漏れていた
     sei:m.sei||'', seiReading:m.seiReading||'', // 2026-10-19：姓と姓のよみ。ここに無いと読み直しで落ちる
+    siblings:Array.isArray(m.siblings)?m.siblings:[], // 2026-12-10：兄弟。ここに無いと読み直しで落ちる
     attrJuku:!!m.attrJuku, attrCa:!!m.attrCa,
     jukuEnroll:m.jukuEnroll||'', jukuLeave:m.jukuLeave||'',
     caEnroll:m.caEnroll||'', caLeave:m.caLeave||'',
@@ -7251,6 +7352,7 @@ function clearBulkState(){try{localStorage.removeItem(SM_BULK_STATE_KEY);}catch(
 function clearBulkSelection(){_bulkChecked={};_bulkOrder=[];_bulkSaved={};_bulkFilter={course:[],classroom:[],grade:[],youbi:[],time:[],option:[]};document.getElementById('bulkDate').value=dateToStr(new Date());clearBulkState();renderBulkChips();renderBulkSSA();showToast('選択と絞り込みをクリアしました');}
 
 function initBulkTab(){
+  loadNextLessonData();   // 2026-12-10：次の授業（1回だけ取る）
   var st = loadBulkState();
   if(st){
     _bulkChecked = st.checked || {};
@@ -7778,11 +7880,64 @@ function buildBulkCard(m){
     +'<div class="bulk-card-del-confirm" id="bulkDelConfirm_'+mid+'"></div>'
     +'</div>'
     +'</div>'
+    +'<div class="bulk-info" id="binfo_'+mid+'">'
+    +'<div class="bi-row" id="bnext_'+mid+'">'+nextLessonRowHtml(m)+'</div>'
+    +'<div class="bi-row">'+siblingRowHtml(m)+'</div>'
+    +'</div>'
     +'<div class="bulk-card-body">'
     +'<div class="bulk-card-left"><div class="bulk-card-content">'+ivLeft+'</div>'+saveBtn+'</div>'
     +'<div class="bulk-card-right">'+rightIv+'</div>'
     +'</div>'
     +'</div>';
+}
+
+// ===== 面談カードの「次の授業」（2026-12-10）=====
+// 川上さん（修正メモ 2026-12-04）：「保護者となにか約束したときに今日の授業でお子さんにも伝えますとか、
+//   明日の授業でってとっさにいいたい。自習とか振替もちゃんと拾う」
+// 次の2回（川上さん 2026-12-10【質問C】ア）。オンラインも出す。
+// 判定は Class Board と同じ部品 CbLesson（class-board/cb_lesson_core.js）。会員管理に判定を写さない（川上さん 2026-12-10 11:12）。
+// データは既存の getClassBoardBootstrap を面談記録タブで1回だけ取る（GASは変えていない）。
+// 🚨 取れなかったら「読めませんでした」と出す。間違った日を出さない。
+// 🚨 通常期の休校日のデータは無い（Class Board も同じ）。祝日でも曜日どおりに出る（川上さん【質問E】ア）。
+var _nextLesson = { state: 'idle', data: null };   // idle | loading | ok | fail
+function loadNextLessonData(){
+  if(_nextLesson.state === 'loading' || _nextLesson.state === 'ok') return;
+  var url = getGasUrl();
+  if(!url || typeof CbLesson === 'undefined'){ _nextLesson.state = 'fail'; renderNextLessonRows(); return; }
+  _nextLesson.state = 'loading';
+  smFetchJson(url+'?action=getClassBoardBootstrap&_t='+Date.now(), 3).then(function(r){
+    // 欠席振替・講習期間・自習・講習割付のどれか1つでも取れなかったら出さない（null＝取れなかった）
+    if(!r || !r.success || !r.absenceRecords || !r.periods || !r.jishu || r.assignments === null) throw new Error('bootstrap');
+    _nextLesson.data = { periods: r.periods, assigns: r.assignments || [], jishu: r.jishu, absences: r.absenceRecords };
+    _nextLesson.state = 'ok';
+  }).catch(function(){ _nextLesson.state = 'fail'; }).then(renderNextLessonRows);
+}
+function renderNextLessonRows(){
+  (_members||[]).forEach(function(m){
+    var el = document.getElementById('bnext_'+m.id);
+    if(el) el.innerHTML = nextLessonRowHtml(m);
+  });
+}
+function nextLessonRowHtml(m){
+  var lab = '<span class="bi-lab">📅 次の授業</span>';
+  if(_nextLesson.state !== 'ok')
+    return lab+'<span class="bi-faint">'+(_nextLesson.state === 'fail' ? '次の授業を読めませんでした（授業の予定の読み込みに失敗）' : '読み込み中…')+'</span>';
+  var mine = function(r){ return jsRowIsFor_(r, m); };   // 自習・欠席振替・講習割付は同じ形（studentId / studentName）
+  var d = { periods: _nextLesson.data.periods, assigns: _nextLesson.data.assigns, jishu: _nextLesson.data.jishu,
+            absences: _nextLesson.data.absences, isMineAssign: mine, isMineJishu: mine, isMineAbs: mine };
+  var today = CbLesson.isoOf(new Date());
+  var list = CbLesson.upcoming(m, today, { after: false, online: true, count: 2 }, d);
+  var note = '<span class="bi-faint">（祝日・休校日は見ていません）</span>';
+  if(!list.length) return lab+'<span class="bi-faint">見つかりません（この先60日に受講コマ・自習・振替なし）</span>';
+  var items = list.map(function(x){
+    var dt = new Date(x.date+'T00:00:00');
+    var md = (dt.getMonth()+1)+'/'+dt.getDate()+'('+'日月火水木金土'[dt.getDay()]+')';
+    var day = x.date === today ? '今日 '+md : md;
+    var cr = (!x.online && x.classroom && m.classroom && x.classroom !== m.classroom) ? '・'+x.classroom : '';   // 別の教室で受けるときだけ教室名（オンラインは出さない）
+    return '<span class="bi-item'+(x.date === today ? ' bi-today' : '')+'"><b>'+esc(day)+'</b> '
+      +esc(String(x.time||'').split('〜')[0])+'〜 '+esc(x.type+cr)+'</span>';
+  });
+  return lab+items.join('<span class="bi-sep">・</span>')+note;
 }
 
 function buildTaskRow(mid, idx){
@@ -8932,6 +9087,8 @@ function buildIqCard(iq){
     +'<span style="color:#9ca3af;font-size:13px;" title="指導方針">📋</span>'
     +'<input class="iq-inline-input" id="iqe_pol_'+iq.id+'" value="'+esc(iq.policyMemo||'')+'" placeholder="指導方針・注意事項（内部メモ）" onblur="saveIqCardAuto(this)" style="flex:1;min-width:190px;">'
     +'</div>'
+    /* 2026-12-10 川上さん：兄弟は問い合わせの段階から入れる。打つたびに自動で保存（ほかの欄と同じ） */
+    +'<div class="iq-top-row2"><span style="color:#9ca3af;font-size:11px;" title="兄弟（入会していない兄弟も）">👪 兄弟</span>'+sibEditorHtml('iq_'+iq.id, iq.siblings, true)+'</div>'
     +'</div>'
 
     /* ── フロー4列 ── */
@@ -10535,6 +10692,7 @@ function saveIqCard(id, skipRender){
   // 2026-09-21：指導方針を問い合わせの段階から書けるようにした（川上さん確定）。
   //   会員登録すると、ここに書いたものが生徒の policyMemo になる。
   iq.policyMemo   = _gv('iqe_pol_'+id);
+  var _sbIq = sibRead('iq_'+id); if(_sbIq) iq.siblings = _sbIq;   // 2026-12-10：兄弟
   iq.attrJuku  = document.getElementById('iqe_juku_'+id).checked;
   iq.attrCa    = document.getElementById('iqe_ca_'+id).checked;
   var imemoEl = document.getElementById('iqe_imemo_'+id);
@@ -10704,6 +10862,7 @@ function openEnrollPopup(iq){
   document.getElementById('enrollName').value       = iq.name||'';
   document.getElementById('enrollReading').value    = iq.reading||'';
   seiFormSet('enroll', iq.sei, iq.seiReading);   // 2026-10-19：問い合わせで入れた姓をそのまま写す
+  sibSet('enroll', iq.siblings);   // 2026-12-10：問い合わせで入れた兄弟をそのまま写す
   document.getElementById('enrollParent').value     = iq.parent||'';
   document.getElementById('enrollContact').value    = iq.contact||'';
   // 2026-09-20：問い合わせカードで埋めた項目をそのまま持ってくる。
@@ -10840,6 +10999,7 @@ function enrollMergeSelect(memberId){
   var set = function(id, v){ var el = document.getElementById(id); if(el && v && !el.value) el.value = v; };
   set('enrollName', m.name); set('enrollReading', m.reading); set('enrollGrade', m.grade);
   set('enrollSei', m.sei); set('enrollSeiR', m.seiReading); seiFormSync('enroll', '');   // 2026-10-19
+  if(!(sibRead('enroll') || []).length && sibList(m.siblings).length) sibSet('enroll', m.siblings);   // 2026-12-10：空のときだけ既存会員の兄弟を出す
   set('enrollGender', m.gender); set('enrollParent', m.parent); set('enrollContact', m.contact || m.phone);
   var _egS=document.getElementById('enrollGrade'); var _egV=_egS?_egS.value:'';
   var _ss=document.getElementById('enrollSchool'); if(_ss && !_ss.value && m.school){ populateCombo('enrollSchool', KEY_SCHOOL, m.school, gradeToType(_egV), '新しい学校を追加'); }
@@ -10980,6 +11140,7 @@ function confirmEnrollMergeProceed(iq){
   m.targetSchool = comboValue('enrollTargetSchool');
   m.classroom = document.getElementById('enrollClassroom').value || m.classroom;
   m.enrollRoute = document.getElementById('enrollRoute') ? document.getElementById('enrollRoute').value : (m.enrollRoute||'');
+  var _sbE = sibRead('enroll'); if(_sbE) m.siblings = _sbE;   // 2026-12-10：兄弟
   m.attrJuku = attrJuku;
   m.attrCa = attrCa;
   m.komas = getKomasFromWrap('enrollKomaWrap');
@@ -11059,50 +11220,6 @@ document.addEventListener('touchstart', function(e){
   }
 }, { passive: false });
 
-function enrollLater(){
-  // 「後で入力する」: 入会確約日を入会日として最小情報で在籍登録
-  var iq = _inquiries.find(function(x){ return x.id===_enrollInquiryId; });
-  if(!iq){ closeEnrollPopup(); return; }
-  var enrollDate = document.getElementById('enrollDate') ? document.getElementById('enrollDate').value : '';
-  if(!enrollDate){
-    // 入会確約日から引き継ぎ
-    enrollDate = (iq.steps && iq.steps.enroll && iq.steps.enroll.date) ? iq.steps.enroll.date : dateToStr(new Date());
-  }
-  var attrJuku = document.getElementById('enrollAttrJuku') ? document.getElementById('enrollAttrJuku').checked : true;
-  var attrCa   = document.getElementById('enrollAttrCa')   ? document.getElementById('enrollAttrCa').checked   : false;
-  var m = {
-    id: genId(),
-    name:         (document.getElementById('enrollName') ? document.getElementById('enrollName').value : '') || iq.name || '',
-    reading:      (document.getElementById('enrollReading') ? document.getElementById('enrollReading').value : '') || '',
-    grade:        (document.getElementById('enrollGrade') ? document.getElementById('enrollGrade').value : '') || iq.grade || '',
-    status:       '在籍',
-    classroom:    (document.getElementById('enrollClassroom') ? document.getElementById('enrollClassroom').value : '') || iq.classroom || '',
-    attrJuku:     attrJuku,
-    attrCa:       attrCa,
-    gender:       '',
-    school:       '',
-    targetSchool: '',
-    birthdate:'', policyMemo:'',
-    jukuEnroll:   attrJuku ? enrollDate : '',
-    caEnroll:     attrCa   ? enrollDate : '',
-    enrollDate:   enrollDate,
-    komas: [], lessonDates: [], enrollRoute: '',
-    jukuLeave:'', caLeave:'',
-    interviews:[], memos:[]
-  };
-  if(iq.interviewMemo && iq.interviewMemo.trim()){
-    m.interviews.push({ id:genId(), date:enrollDate, label:'join', content:iq.interviewMemo.trim(), isTask:false, due:'', taskDone:false });
-  }
-  _members.push(m);
-  renderList(); updateClassroomFilter();
-  saveToCache(); saveOneStudentToGas(m);
-  iq.enrolledToMember = true;
-  saveInquiriesToCache();
-  saveOneInquiryToGas(iq);
-  document.getElementById('enrollPopupOverlay').classList.remove('show');
-  _enrollInquiryId = null;
-  showToast(iq.name+' を在籍登録しました（詳細は会員管理から入力してください）');
-}
 function confirmEnroll(){
   var iq = _inquiries.find(function(x){ return x.id===_enrollInquiryId; });
   if(!iq){ closeEnrollPopup(); return; }
@@ -11202,6 +11319,7 @@ function confirmEnrollProceed(){
     komas:             getKomasFromWrap('enrollKomaWrap'),  // 土曜コマはKOMA_DEFに統合済み
     lessonDates:       getLessonDates('enrollLessonDates'),
     enrollRoute:       document.getElementById('enrollRoute') ? document.getElementById('enrollRoute').value : '',
+    siblings:          sibRead('enroll') || [],   // 2026-12-10：兄弟
     jukuLeave:'', caEnroll: document.getElementById('enrollAttrCa').checked ? (document.getElementById('enrollCaEnroll').value||'') : '', caLeave:'',
     interviews:[], memos:[]
   };
